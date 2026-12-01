@@ -1,0 +1,1327 @@
+---
+title: "BRIGITH_ANDIAS_SOTELO"
+format: html
+editor: visual
+---
+
+## SEMANA 1 : INSTALACIÓN DE PAQUETE
+
+```{r}
+#install.packages("tidyverse")
+#install.packages("janitor")
+#install.packages("writexl")
+```
+
+## ACTIVACIÓN DE PAQUETES
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(writexl)
+```
+
+## SEMANA 3: LIMPIEZA DE DATOS
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(rio)
+library(here)
+```
+
+# 2. Importación de la base de datos
+
+```{r}
+data_dengue = import("data/dengue.csv")
+```
+
+# 3. Conversión a tibble
+
+```{r}
+data_dengue_1 = as_tibble(data_dengue)
+class(data_dengue_1)
+```
+
+# 4 Inspeccionando y realizando la limpieza de datos
+
+## 4.1 El número de variables y observaciones
+
+```{r}
+dim(data_dengue_1)
+str(data_dengue_1)
+glimpse(data_dengue_1)
+```
+
+## 4.2 corriegiendo los nombres de variables
+
+```{r}
+data_dengue_2 = clean_names(data_dengue_1)
+
+names(data_dengue_1)
+names(data_dengue_2)
+```
+
+## 4.3 Eliminando columnas o filas vacías
+
+```{r}
+data_dengue_3 = data_dengue_2 |> 
+  remove_empty(which = c("rows", "cols"))
+
+dim(data_dengue_2)
+dim(data_dengue_3)
+```
+
+## 4.4 Corrigiendo errores de tipeo o valores inválidos
+
+```{r}
+data_dengue_3 |> count(genero)
+
+table(data_dengue_3$genero, useNA = "ifany")
+```
+
+```{r}
+data_dengue_3 |> count(ns1)
+table(data_dengue_3$ns1, useNA = "ifany")
+
+data_dengue_3 |> count(ig_g)
+table(data_dengue_3$ig_g, useNA = "ifany")
+
+data_dengue_3 |> count(ig_m)
+table(data_dengue_3$ig_m, useNA = "ifany")
+```
+
+```{r}
+data_dengue_3 |> count(tipo_zona)
+table(data_dengue_3$tipo_zona, useNA = "ifany")
+
+data_dengue_3 |> count(tipo_vivienda)
+table(data_dengue_3$tipo_vivienda, useNA = "ifany")
+
+data_dengue_3 |> count(resultado)
+table(data_dengue_3$resultado, useNA = "ifany")
+```
+
+**Conclusión:** las categorías inspeccionadas presentan valores consistentes, por lo que no se realizaron correcciones de tipeo.
+
+## 4.5 Transformando una variable a factor
+
+```{r}
+
+table(data_dengue_3$genero)
+
+data_dengue_4 = data_dengue_3 |>  
+  mutate(genero = factor(genero,
+                         levels = c("Femenino", "Masculino"),
+                         labels = c("Femenino", "Masculino")))
+
+class(data_dengue_4$genero)
+levels(data_dengue_4$genero)
+```
+
+## 4.6 Colapsando una variable categórica en menos niveles
+
+```{r}
+
+summary(data_dengue_4$edad)
+
+hist(data_dengue_4$edad)
+```
+
+**Conclusión:** la variable edad es numérica y presenta valores entre 8 y 65 años, por lo que no se realiza el colapso de una variable categórica en este punto.
+
+## 4.7 Transformando valores a valores perdidos usando na_if() o case_when()
+
+```{r}
+summary(data_dengue_4$edad)
+
+table(data_dengue_4$edad, useNA = "ifany")
+```
+
+**Conclusión:** no se identificaron valores inválidos en edad , por lo que no fue necesario transformarlos a valores perdidos (NA)
+
+## 4.8 Transformando una variable numérica
+
+```{r}
+summary(data_dengue_4$edad)
+
+hist(data_dengue_4$edad)
+```
+
+```{r}
+data_dengue_5 <- data_dengue_4 |>  
+  mutate(log_edad = log(edad))
+
+head(data_dengue_5$log_edad, 15)
+```
+
+```{r}
+data_dengue_5 |>  
+  ggplot(aes(x = log_edad)) +
+  geom_histogram(bins = 10) +
+  labs(
+    y = "Frecuencia",
+    x = "log(edad)"
+  )
+```
+
+**Conclusión:** se creó la variable log_edad mediante la transformación logarítmica de edad y se representó su distribución mediante un histograma.
+
+## 4.9 Transformando una variable numérica a binario
+
+```{r}
+data_dengue_6 = data_dengue_5 |>
+  mutate(
+    edad_binaria = case_when(
+      edad < 18 ~ "< 18",
+      edad >= 18 ~ ">= 18",
+      TRUE ~ as.character(edad)
+    )
+  )
+
+table(data_dengue_6$edad_binaria)
+```
+
+-   183 personas tienen menos de 18 años.
+
+<!-- -->
+
+-   817 personas tienen 18 años o más.
+
+<!-- -->
+
+-   Total = 1000, así que coincide con el tamaño de la base.
+
+**Conclusión:** se transformó la variable numérica edad en una variable binaria utilizando como punto de corte los 18 años.
+
+### SEMANA 4: ESTADÍSTICA DESCRIPTIVA
+
+```{r}
+install.packages("gtsummary")
+install.packages("finalfit")
+install.packages("flextable")
+```
+
+```{r}
+library(tidyverse)
+library(here)
+library(rio)
+library(gtsummary)
+library(finalfit)
+library(flextable)
+```
+
+# 2 Resumen de datos
+
+## 2.1 Tipos de variables
+
+```{r}
+str(data_dengue_6)
+```
+
+## 4 Resumen de variables categóricas
+
+```{r}
+table(data_dengue_6$resultado, useNA = "ifany")
+```
+
+```{r}
+prop.table(table(data_dengue_6$resultado, useNA = "ifany"))
+```
+
+```{r}
+data_dengue_6 |> 
+  count(resultado, sort = TRUE)
+```
+
+## 5 Resumen de variables continuas
+
+### 5.1 Media
+
+```{r}
+mean(data_dengue_6$edad, na.rm = TRUE)
+```
+
+La media de edad de las 1000 personas de la base de datos es de aproximadamente **35.9 años**.
+
+## 5.2 La desviación estándar
+
+```{r}
+sd(data_dengue_6$edad, na.rm = TRUE)
+```
+
+La desviación estándar de la edad es aproximadamente **16.47 años**. Esta medida indica cuánto se dispersan las edades alrededor de la media.
+
+## 5.3 Otras medidas de resumen
+
+```{r}
+median(data_dengue_6$edad, na.rm = TRUE)
+```
+
+La mediana de edad es de **37 años**, lo que significa que el 50% de las observaciones tiene una edad menor o igual a 37 años y el otro 50% tiene una edad mayor o igual a 37 años.
+
+```{r}
+min(data_dengue_6$edad, na.rm = TRUE)
+```
+
+La edad mínima registrada en la base de datos es de **8 años**.
+
+```{r}
+IQR(data_dengue_6$edad, na.rm = TRUE)
+```
+
+El rango intercuartílico de la edad es de **28 años**. Esto representa la amplitud del 50% central de las edades.
+
+## 5.4 ¿Mediana o media? ¿Desviación estándar o rango intercuartílico?
+
+```{r}
+hist(data_dengue_6$edad)
+```
+
+```{r}
+mean(data_dengue_6$edad, na.rm = TRUE)
+
+median(data_dengue_6$edad, na.rm = TRUE)
+```
+
+Al comparar las medidas de tendencia central, encontramos una media de 35.9 años y una mediana de 37 años. Como son valores relativamente cercanos, podemos describir la edad utilizando estas medidas junto con una medida de dispersión.
+
+## 5.5 La función summary()
+
+```{r}
+summary(data_dengue_6$edad)
+```
+
+# 7 Resumen por otra variable
+
+```{r}
+data_dengue_6 |> 
+  group_by(edad_binaria) |> 
+  summarise(
+    n_observ = n(),
+    porcentaje = (n_observ / nrow(data_dengue_6) * 100)
+  )
+```
+
+Queremos saber cuál es la **edad promedio según el resultado de dengue**.
+
+```{r}
+data_dengue_6 |>  
+  group_by(resultado) |> 
+  summarize(
+    promedio_edad = mean(edad, na.rm = TRUE)
+  )
+```
+
+**AGRUPAMIENTO POR DOS VARIABLES**
+
+```{r}
+data_dengue_6 |>  
+  group_by(resultado, edad_binaria) |> 
+  summarize(
+    promedio_edad = mean(edad, na.rm = TRUE)
+  )
+```
+
+**VARIOS RESUMENES**
+
+```{r}
+data_dengue_6 |>  
+  group_by(resultado, edad_binaria) |> 
+  summarize(
+    promedio_edad = mean(edad, na.rm = TRUE),
+    DE = sd(edad, na.rm = TRUE),
+    max_edad = max(edad, na.rm = TRUE)
+  )
+```
+
+**FILTER**
+
+```{r}
+data_dengue_6 |> 
+  filter(resultado == "Dengue positivo") |> 
+  group_by(edad_binaria) |> 
+  summarize(
+    p25 = quantile(edad, probs = 0.25, na.rm = TRUE),
+    p50 = quantile(edad, probs = 0.50, na.rm = TRUE),
+    p75 = quantile(edad, probs = 0.75, na.rm = TRUE)
+  )
+```
+
+**ACROSS**
+
+```{r}
+data_dengue_6 |> 
+  group_by(resultado) |> 
+  summarize(
+    across(
+      .cols = where(is.numeric),
+      .fns = list(
+        "promedio" = mean,
+        "DE" = sd,
+        "máximo" = max
+      ),
+      na.rm = TRUE
+    )
+  )
+```
+
+Esto calculará, para cada resultado de dengue, el **promedio, desviación estándar y máximo** de las variables numéricas (`edad` y `log_edad`).
+
+# 9 La "Tabla 1" con el paquete gtsummary
+
+```{r}
+data_dengue_6 |> 
+  select(
+    edad,
+    edad_binaria,
+    genero,
+    tipo_zona,
+    tipo_vivienda,
+    ns1,
+    ig_g,
+    ig_m,
+    resultado
+  ) |> 
+  tbl_summary()
+```
+
+```{r}
+data_dengue_6 |> 
+  select(
+    edad,
+    edad_binaria,
+    genero,
+    tipo_zona,
+    tipo_vivienda,
+    ns1,
+    ig_g,
+    ig_m,
+    resultado
+  ) |> 
+  tbl_summary(
+    by = resultado
+  )
+```
+
+```{r}
+theme_gtsummary_language(language = "es")
+theme_gtsummary_journal(journal = "jama")
+```
+
+```{r}
+data_dengue_0 = data_dengue_6 |>
+  mutate(
+    edad = ff_label(edad, "Edad (años)"),
+    
+    edad_binaria = as.factor(edad_binaria) |>
+      fct_relevel("< 18", ">= 18") |>
+      ff_label("Grupo etario"),
+    
+    genero = as.factor(genero) |>
+      fct_relevel("Femenino", "Masculino") |>
+      ff_label("Género"),
+    
+    tipo_zona = as.factor(tipo_zona) |>
+      ff_label("Tipo de zona"),
+    
+    tipo_vivienda = as.factor(tipo_vivienda) |>
+      ff_label("Tipo de vivienda"),
+    
+    ns1 = as.factor(ns1) |>
+      ff_label("Resultado NS1"),
+    
+    ig_g = as.factor(ig_g) |>
+      ff_label("Resultado IgG"),
+    
+    ig_m = as.factor(ig_m) |>
+      ff_label("Resultado IgM")
+  )
+```
+
+```{r}
+tabla_1 = data_dengue_0 |> 
+  select(
+    edad,
+    edad_binaria,
+    genero,
+    tipo_zona,
+    tipo_vivienda,
+    ns1,
+    ig_g,
+    ig_m,
+    resultado
+  ) |> 
+  tbl_summary(
+    by = resultado
+  ) |> 
+  modify_spanning_header(
+    all_stat_cols() ~ "**Resultado de dengue**"
+  ) |>
+  add_overall()
+
+tabla_1
+```
+
+## 9.1 Exportando la tabla
+
+```{r}
+tabla_1_flex = as_flex_table(tabla_1)
+
+save_as_docx( tabla_1_flex, path = "tabla_1_flex.docx" )
+```
+
+# SEMANA 5
+
+```{r}
+
+#VISUALIZACIÓN DE DATOS
+
+# Activación de paquetes
+library(tidyverse)
+library(rio)
+library(here)
+library(gridExtra)
+library(GGally)
+library(forcats)
+
+
+str(data_dengue_6)
+
+
+data_dengue_visual <- data_dengue_6 |>
+  mutate(across(where(is.character), as.factor))
+
+
+str(data_dengue_visual)
+
+```
+
+## Gráfico de barras de frecuencias
+
+```{r}
+
+## 1. Gráficos de barras  
+
+### 1.1 Frecuencia del resultado del dengue
+
+data_dengue_visual |>
+  ggplot(aes(x = resultado)) +
+  geom_bar(fill = "steelblue") +
+  labs(
+    title = "Frecuencia del resultado del dengue",
+    x = "Resultado",
+    y = "Frecuencia"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El gráfico de barras permite observar la frecuencia de los resultados de las pruebas para dengue en la base de datos. Cada barra representa la cantidad de registros clasificados como dengue positivo o dengue negativo. La comparación de las alturas de las barras permite identificar cuál de las dos categorías presenta una mayor frecuencia en la población estudiada.
+
+## Gráfico de barras de la variable género
+
+```{r}
+
+### 1.2 Frecuencia según género
+
+data_dengue_visual |>
+  ggplot(aes(x = genero)) +
+  geom_bar(fill = "darkorange") +
+  labs(
+    title = "Distribución de los pacientes según género",
+    x = "Género",
+    y = "Frecuencia"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El gráfico de barras muestra la distribución de los registros según el género de los pacientes incluidos en la base de datos. La altura de cada barra representa la frecuencia de cada categoría, lo que permite comparar la cantidad de registros femeninos y masculinos e identificar cuál presenta una mayor representación.
+
+## Frecuencia de las pruebas diagnósticas
+
+Ahora vamos a graficar NS1, IgG e IgM.
+
+```{r}
+
+### 1.3 Frecuencia de las pruebas diagnósticas
+
+data_dengue_visual |>
+  select(ns1, ig_g, ig_m) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "prueba",
+    values_to = "resultado_prueba"
+  ) |>
+  ggplot(aes(x = resultado_prueba, fill = prueba)) +
+  geom_bar() +
+  facet_wrap(~ prueba) +
+  labs(
+    title = "Frecuencia de resultados de las pruebas diagnósticas",
+    x = "Resultado de la prueba",
+    y = "Frecuencia",
+    fill = "Prueba"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El gráfico muestra la frecuencia de los resultados positivos y negativos de las pruebas diagnósticas NS1, IgG e IgM. La separación por paneles permite comparar la distribución de los resultados de cada prueba e identificar visualmente cuál categoría presenta una mayor frecuencia en cada una. Estas frecuencias describen los registros de la base de datos y no permiten, por sí solas, establecer la eficacia diagnóstica de las pruebas.
+
+# Histograma de la edad
+
+```{r}
+
+## 2. Histogramas
+
+### 2.1. Histograma de frecuencias de la edad
+
+data_dengue_visual |>
+  ggplot(aes(x = edad)) +
+  geom_histogram(
+    bins = 10,
+    fill = "steelblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Distribución de frecuencias de la edad",
+    x = "Edad (años)",
+    y = "Frecuencia"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El histograma representa la distribución de las edades de los pacientes registrados en la base de datos de dengue. Cada barra muestra la frecuencia de pacientes cuyas edades se encuentran dentro de un determinado intervalo. Esta visualización permite identificar los intervalos de edad con mayor concentración de registros y observar la forma general de la distribución de la edad.
+
+## Histograma de densidad
+
+```{r}
+
+### 2.2. Histograma de densidad de la edad
+
+data_dengue_visual |>
+  ggplot(aes(x = edad)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    bins = 10,
+    fill = "skyblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Distribución de densidad de la edad",
+    x = "Edad (años)",
+    y = "Densidad"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El histograma de densidad permite visualizar la forma de la distribución de las edades de los pacientes registrados. A diferencia del histograma de frecuencias, el eje vertical representa la densidad y no el número de pacientes. Esta representación facilita observar en qué intervalos se concentra la distribución de las edades y cómo varía a lo largo del rango estudiado.
+
+## Histograma con curva de densidad
+
+comparar el histograma de frecuencias con el de densidad
+
+```{r}
+
+### 2.3. Comparación del histograma de frecuencias y densidad
+
+hist_1 <- data_dengue_visual |>
+  ggplot(aes(x = edad)) +
+  geom_histogram(
+    bins = 10,
+    fill = "steelblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Histograma de frecuencias",
+    x = "Edad (años)",
+    y = "Frecuencia"
+  ) +
+  theme_minimal()
+
+hist_2 <- data_dengue_visual |>
+  ggplot(aes(x = edad)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    bins = 10,
+    fill = "orange",
+    color = "white"
+  ) +
+  labs(
+    title = "Histograma de densidad",
+    x = "Edad (años)",
+    y = "Densidad"
+  ) +
+  theme_minimal()
+
+gridExtra::grid.arrange(hist_1, hist_2, ncol = 2)
+
+```
+
+**Interpretación:** La comparación de ambos histogramas permite analizar la distribución de las edades desde dos perspectivas. El primero muestra la frecuencia de pacientes en cada intervalo de edad, mientras que el segundo representa la densidad de la distribución. Ambos gráficos permiten identificar los intervalos con mayor concentración de edades, aunque utilizan escalas verticales diferentes.
+
+## Histograma con 10 intervalos
+
+```{r}
+
+### 2.4. Histograma de edad con 10 intervalos
+
+data_dengue_visual |>
+  ggplot(aes(x = edad)) +
+  geom_histogram(bins = 10) +
+  labs(
+    y = "Frecuencia",
+    x = "Edad (años)"
+  )
+
+```
+
+**Interpretación:** El histograma representa la frecuencia de las edades de los pacientes utilizando diez intervalos. Esta configuración permite agrupar las edades en rangos y observar cómo se distribuyen los pacientes en cada uno. La altura de las barras indica la cantidad de registros que corresponde a cada intervalo.
+
+## Boxplot de la edad
+
+```{r}
+
+## 3. Boxplots
+
+### 3.1. Diagrama de cajas de la edad
+
+data_dengue_visual |>
+  ggplot(aes(y = edad)) +
+  geom_boxplot() +
+  labs(
+    title = "Diagrama de cajas de la edad",
+    y = "Edad (años)"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El diagrama de cajas permite observar la distribución de las edades de los pacientes registrados en la base de datos. La línea central representa la mediana, la caja contiene el 50 % central de las edades y los bigotes muestran la extensión de los valores no considerados atípicos según el criterio del gráfico. Los puntos que aparezcan fuera de los bigotes pueden corresponder a edades atípicas.
+
+## Boxplot de la edad según el resultado del dengue
+
+```{r}
+
+### 3.2. Edad según el resultado del dengue
+
+data_dengue_visual |>
+  ggplot(aes(x = resultado, y = edad)) +
+  geom_boxplot() +
+  labs(
+    title = "Distribución de la edad según el resultado del dengue",
+    x = "Resultado del dengue",
+    y = "Edad (años)"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El gráfico permite comparar la distribución de las edades entre los pacientes clasificados como dengue positivo y dengue negativo. Las medianas, la amplitud de las cajas y la presencia de posibles valores atípicos permiten describir las diferencias entre ambos grupos. El gráfico muestra diferencias descriptivas, pero por sí solo no determina si estas son estadísticamente significativas.
+
+## Resultado del dengue según la prueba NS1
+
+categorica vs categorica
+
+```{r}
+
+## 4. Relación entre variables categóricas
+
+### 4.1. Resultado del dengue según NS1
+
+data_dengue_visual |>
+  ggplot(aes(x = ns1, fill = resultado)) +
+  geom_bar(position = "dodge") +
+  labs(
+    title = "Resultado del dengue según la prueba NS1",
+    x = "Resultado de NS1",
+    y = "Frecuencia",
+    fill = "Resultado del dengue"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El gráfico compara las frecuencias del resultado del dengue positivo y negativo según las categorías de la prueba NS1. Las barras agrupadas permiten observar cómo se distribuyen los resultados del diagnóstico en cada categoría de NS1 y explorar visualmente una posible asociación entre ambas variables.
+
+## Resultado del dengue según IgG e IgM
+
+```{r}
+
+### 4.2. Resultado del dengue según IgG
+
+data_dengue_visual |>
+  ggplot(aes(x = ig_g, fill = resultado)) +
+  geom_bar(position = "dodge") +
+  labs(
+    title = "Resultado del dengue según IgG",
+    x = "Resultado de IgG",
+    y = "Frecuencia",
+    fill = "Resultado del dengue"
+  ) +
+  theme_minimal()
+
+### 4.3. Resultado del dengue según IgM
+
+data_dengue_visual |>
+  ggplot(aes(x = ig_m, fill = resultado)) +
+  geom_bar(position = "dodge") +
+  labs(
+    title = "Resultado del dengue según IgM",
+    x = "Resultado de IgM",
+    y = "Frecuencia",
+    fill = "Resultado del dengue"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** Los gráficos permiten comparar la distribución de los resultados de dengue positivo y negativo según las categorías de las pruebas IgG e IgM. Las barras agrupadas facilitan la observación de las frecuencias en cada categoría. Sin embargo, las diferencias visuales no demuestran por sí solas una asociación estadísticamente significativa.
+
+## Promedio de edad según el resultado
+
+numerico vs categoricas
+
+```{r}
+
+## 5. Variable numérica vs. variable categórica
+
+### 5.1. Promedio de edad según el resultado del dengue
+
+data_dengue_visual |>
+  group_by(resultado) |>
+  summarise(
+    promedio_edad = mean(edad, na.rm = TRUE)
+  ) |>
+  ggplot(aes(x = resultado, y = promedio_edad)) +
+  geom_col(fill = "steelblue") +
+  labs(
+    title = "Promedio de edad según el resultado del dengue",
+    x = "Resultado del dengue",
+    y = "Edad promedio (años)"
+  ) +
+  theme_minimal()
+
+```
+
+**Interpretación:** El gráfico compara la edad promedio de los pacientes según el resultado del dengue. Cada barra representa el promedio de edad de una categoría diagnóstica. Esta comparación permite observar si existen diferencias descriptivas entre las edades promedio de los pacientes con resultado positivo y negativo, sin establecer por sí sola una relación causal.
+
+## Diagrama de cajas de la edad según el resultado del dengue
+
+```{r}
+### 5.3. Diagrama de cajas de la edad según el resultado
+
+data_dengue_visual |>
+  ggplot(aes(x = resultado, y = edad, fill = resultado)) +
+  geom_boxplot() +
+  labs(
+    title = "Distribución de la edad según el resultado del dengue",
+    x = "Resultado del dengue",
+    y = "Edad (años)",
+    fill = "Resultado"
+  ) +
+  theme_minimal()
+```
+
+**Interpretación**:El diagrama de cajas permite comparar la distribución de las edades de los pacientes según el resultado del dengue. La línea central de cada caja representa la mediana, mientras que la caja muestra el rango intercuartílico. Los puntos que aparecen fuera de los bigotes pueden representar valores atípicos. La comparación permite identificar posibles diferencias en la distribución de las edades entre ambos grupos.
+
+## Diagrama de dispersión entre la edad y el resultado de la prueba NS1
+
+```{r}
+### 5.4. Edad según el resultado de la prueba NS1
+
+data_dengue_visual |>
+  ggplot(aes(x = ns1, y = edad, fill = ns1)) +
+  geom_boxplot() +
+  labs(
+    title = "Distribución de la edad según el resultado de NS1",
+    x = "Resultado de NS1",
+    y = "Edad (años)",
+    fill = "NS1"
+  ) +
+  theme_minimal()
+```
+
+**Interpretación**: El gráfico permite comparar la distribución de las edades entre las categorías de resultado de la prueba NS1. La mediana y el rango intercuartílico permiten observar cómo se distribuyen las edades en cada grupo e identificar posibles diferencias o valores atípicos. Este gráfico es descriptivo y por sí solo no permite establecer una relación causal.
+
+## Numérica vs. numérica
+
+### 5.1. Diagrama de dispersión
+
+```{r}
+# 5. Visualización para variables continuas versus continuas
+
+data_dengue_visual |>
+  ggplot(aes(x = edad, y = log_edad)) +
+  geom_point() +
+  labs(
+    x = "Edad (años)",
+    y = "Logaritmo de la edad"
+  )
+```
+
+**Interpretación**: el gráfico representa la relación entre la edad y su transformación logarítmica. Como `log_edad` se calcula a partir de `edad`, ambas variables están relacionadas matemáticamente; por tanto, este gráfico no permite concluir que exista una asociación independiente entre dos características distintas.
+
+# Gráfico de dispersión con una curva de tendencia suavizada
+
+```{r}
+# Gráfico de dispersión con tendencia suavizada
+
+data_dengue_visual |>
+  ggplot(aes(x = edad, y = log_edad)) +
+  geom_point() +
+  geom_smooth(stat = "smooth", se = TRUE) +
+  labs(
+    title = "Tendencia entre la edad y su logaritmo",
+    x = "Edad (años)",
+    y = "Logaritmo de la edad"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+# Matriz de gráficos entre variables numéricas
+
+GGally::ggpairs(
+  data_dengue_visual,
+  columns = c("edad", "log_edad")
+)
+```
+
+# SEMANA 7
+
+```{r}
+install.packages("epiR")
+```
+
+```{r}
+library(epiR)
+```
+
+# 1. Cálculo de muestra para un estudio de prevalencia (survey)
+
+Para el cálculo de muestra de un estudio de prevalencia es necesaria la información sobre la prevalencia esperada (`Py`) y, opcionalmente, el tamaño de la población.
+
+Caso 1: Un grupo de investigadores desea determinar la frecuencia de dengue en pacientes atendidos en establecimientos de salud del departamento de Ica. Un estudio previo realizado en esta región durante el año 2017, en el que se evaluaron 2 986 personas, encontró una prevalencia total de dengue del 63.3 %, utilizando pruebas de laboratorio para la detección de la infección.
+
+## **DOI:** <https://doi.org/10.15381/rivep.v32i2.20005>
+
+¿Cuál sería el tamaño de muestra necesario?
+
+Aquí, usamos la función `episssimpleestb()`: Sample size to estimate a binary outcome using simple random sampling
+
+`{r} epi.sssimpleestb(N = NA, Py = 0.633,                   epsilon = 0.20, error = "relative",                   se = 1, sp = 1,                   nfractional = FALSE, conf.level = 0.95)}`
+
+Es necesario 56 personas participantes.
+
+# 2. Cálculo de muestra para un estudio de casos y controles
+
+Caso 2. Un investigador desea evaluar los factor de riesgo (obesidad) asociados al dengue para ello, se va comparar una muestra de pacientes que presentan dengue con signo de alarma (casos) y una muestra de pacientes con dengue que no presentan signos de alarma (controles)
+
+Se plantea que el número de casos y controles será igual. El estudio busca detectar una razón de momios (ORa) de 24,4 . Además, un estudio previo reportó que los factores de riesgo (obesidad) en los controles es del 11% (DOI: <https://orcid.org/0000-0002-7881-7948> )
+
+¿Cual seria el tamaño de muestra necesario de casos y controles?
+
+Aquí, usamos la función `epi.sscc()`: Sample size, power or minimum detectable odds ratio for an unmatched or matched case-control study
+
+`{r} epi.sscc(OR = 24.4, p1 = NA,           p0 = 0.11, n = NA,           power = 0.80, r = 1,           phi.coef = 0, design = 1,           sided.test = 2, conf.level = 0.95,           method = "unmatched", nfractional = FALSE,           fleiss = FALSE)}`
+
+Es necesario considerar una muestra de 18 casos y 9 controles.
+
+# 3. Cálculo de muestra para un estudio de cohorte
+
+**Caso 3.** Un grupo de investigadores desea evaluar el efecto de las **comorbilidades** sobre el riesgo de **complicaciones** en pacientes diagnosticados con dengue. Para ello, reclutarán participantes del Hospital II de Pucallpa y los seguirán durante **(6 días de estancia hospitalaria)** para identificar los casos que desarrollan complicaciones. Los investigadores buscan tener un **80% de poder estadístico** para detectar un **riesgo de complicaciones 2.58 veces mayor** en pacientes con 1 a 3 comorbilidades, en comparación con aquellos sin comorbilidades (**DOI:** [10.1371/journal.pone.0305689](https://doi.org/10.1371/journal.pone.0305689)), utilizando un nivel de significancia del **0.05**. Un estudio previo reportó que, entre los pacientes con dengue sin comorbilidades, presentaron complicaciones **22 de 111**, y los pacientes con dengue con comorbilidades, presentaron complicaciones **21 de 41**.
+
+**Pregunta:** ¿Cuál sería el tamaño de muestra necesario para los grupos de expuestos (con comorbilidades) y no expuestos (sin comorbilidades)?
+
+Para responder, utilizamos la función `epi.sscohortt()`: *Sample size, power or minimum detectable incidence rate ratio for a cohort study using person or animal time data*.
+
+`{r} epi.sscohortt(irexp1 = 21/41, irexp0 = 22/111, FT = 6, n = NA,               power = 0.80, r = 1, design = 1, sided.test = 2,               nfractional = FALSE, conf.level = 0.95)}`
+
+Es necesario una muestra de 72 con comorbilidad y 36 sin comorbilidad
+
+# 4. Cálculo de poder estadístico
+
+Un grupo de investigadores desea evaluar el efecto de las **comorbilidades** sobre el riesgo de **complicaciones** en pacientes diagnosticados con dengue. Para ello, reclutarán participantes del Hospital II de Pucallpa y los seguirán durante **0.016 años (6 días de estancia hospitalaria)** para identificar los casos que desarrollan complicaciones. Se planea incluir a **150 pacientes con dengue y comorbilidades** y a **150 pacientes con dengue sin comorbilidades**, con el objetivo de detectar un riesgo de complicaciones asociado a las comorbilidades de **2.58** (**DOI:** [10.1371/journal.pone.0305689](https://doi.org/10.1371/journal.pone.0305689)), utilizando un nivel de significancia de 0.05. Un estudio previo reportó que, entre los pacientes con dengue sin comorbilidades, presentaron complicaciones **22 de 111**
+
+Pregunta: ¿Cuál es el poder estadístico con el tamaño de muestra propuesto para cada grupo?
+
+Para responder, utilizamos la función `epi.sscohortt()`: *Sample size, power or minimum detectable incidence rate ratio for a cohort study using person or animal time data*.
+
+`{r} epi.sscohortt(irexp1 = 21/41, irexp0 = 22/111, FT = 0.016, n = 300,               power = NA, r = 1, design = 1, sided.test = 2,               nfractional = FALSE, conf.level = 0.95)}`
+
+Tendremos un poder estadístico de 6.03 % para recharazar correctamente la hipótesis nula.
+
+# SEMANA 9
+
+## 0. Preparación de los datos
+
+Para ejecutar este análisis se necesitan los paquetes `tidyverse`, `janitor` y `car`. Opcionalmente se usan `gtsummary` y `flextable` para la tabla de regresión y su exportación.
+
+```{r}
+library(tidyverse) 
+library(janitor) 
+library(car)
+```
+
+# 1. Regresión lineal simple
+
+## 1.1. Planteamiento del problema
+
+**Pregunta de investigación:** ¿Existe asociación entre la edad (Y, años) y el resultado de la prueba NS1 (X: negativo o positivo)?
+
+**Hipótesis nula (H₀):** la diferencia de edad promedio entre los grupos NS1 positivo y NS1 negativo es igual a cero. **Hipótesis alternativa (H₁):** la diferencia de edad promedio es distinta de cero.
+
+**HISTOGRAMA**
+
+```{r}
+data_dengue_s9 |>
+  ggplot(aes(x = Edad)) +
+  geom_histogram(bins = 12, fill = "steelblue", color = "white") +
+  geom_vline(xintercept = mean(data_dengue_s9$Edad, na.rm = TRUE),
+             color = "darkred", linewidth = 1) +
+  labs(title = "Distribución de la edad", x = "Edad (años)", y = "Frecuencia") +
+  theme_minimal()
+
+mean(data_dengue_s9$Edaddad, na.rm = TRUE)
+```
+
+## 1.2. Notación y visualización
+
+```{r}
+data_dengue_s9 |>
+  ggplot(aes(x = NS1, y = Edad)) +
+  geom_boxplot(outlier.shape = NA, fill = "lightblue", alpha = 0.7) +
+  geom_jitter(width = 0.13, height = 0, alpha = 0.14, size = 0.9) +
+  stat_summary(fun = mean, geom = "point", color = "darkred", size = 3) +
+  labs(title = "Edad según el resultado de NS1",
+       subtitle = "Punto rojo: media de edad",
+       x = "Resultado de NS1", y = "Edad (años)") +
+  theme_minimal()
+```
+
+## 1.3. Ajuste del modelo
+
+```{r}
+modelo_dengue <- lm(Edad ~ NS1, data = data_dengue_s9)
+summary(modelo_dengue)
+summary(modelo_dengue)$coefficients
+```
+
+## 1.4. Interpretación de resultados
+
+En esta base, la edad promedio del grupo **NS1 negativo** es **36.09 años**, mientras que en el grupo **NS1 positivo** es **35.77 años**. La diferencia estimada (positivo menos negativo) es de **−0.33 años**, con **p ≈ 0.754**. El valor R² es aproximadamente **0.0001** (alrededor del **0.01 %** de la variabilidad de la edad explicada por NS1). Con un nivel de significación de 0.05, **no se encontró evidencia estadísticamente significativa de diferencia en edad promedio** entre ambos grupos.
+
+## 1.5. Reporte y tabla
+
+> Se analizó la asociación entre edad y resultado de NS1 mediante una regresión lineal simple con observaciones. En comparación con los pacientes NS1 negativos, los NS1 positivos presentaron una edad promedio estimada 0.33 años menor (B = −0.327; p = 0.754). El ajuste fue muy bajo (R² ≈ 0.0001) y no se identificó una asociación estadísticamente significativa.
+
+# 2. Prueba t de Student para muestras independientes
+
+## 2.1. Planteamiento e hipótesis
+
+**Pregunta de investigación:** ¿La edad promedio de las personas de género femenino es diferente de la de género masculino?
+
+-   **H₀:** la edad media es igual en los dos grupos.
+-   **H₁:** la edad media difiere entre los dos grupos.
+
+## 2.2. Resumen y visualización
+
+```{r}
+data_dengue_s9 |> group_by(Genero) |> summarise(n = n(), media = mean(Edad), de = sd(Edad), mediana = median(Edad), .groups = "drop")
+```
+
+```{r}
+data_dengue_s9 |> ggplot(aes(x = Genero, y = Edad, fill = Genero)) + geom_boxplot() +
+  labs(title = "Edad según género", x = "Género", y = "Edad (años)") + theme_minimal() +
+  guides(fill = "none")
+```
+
+## 2.3. Evaluación de supuestos
+
+**Normalidad:** se usa Shapiro-Wilk por grupo; en muestras grandes, esta prueba es muy sensible a desviaciones pequeñas de la normalidad. La independencia de los registros depende del diseño de recopilación y no se puede verificar solamente con el archivo.
+
+```{r}
+shapiro.test(data_dengue_s9$Edad[data_dengue_s9$Genero == "Femenino"])
+shapiro.test(data_dengue_s9$Edad[data_dengue_s9$Genero == "Masculino"])
+```
+
+**Homogeneidad de varianzas:** siguiendo la guía, se puede aplicar la prueba F. Welch es una elección prudente incluso sin exigir igualdad de varianzas.
+
+```{r}
+var.test(Edad ~ Genero, data = data_dengue_s9)
+```
+
+## 2.4. Prueba t e interpretación
+
+```{r}
+prueba_t_dengue <- t.test(Edad ~ Genero, data = data_dengue_s9,
+                         var.equal = FALSE)
+prueba_t_dengue
+```
+
+```{r}
+# Análisis de sensibilidad no paramétrico por la falta de normalidad exacta
+wilcox.test(Edad ~ Genero, data = data_dengue_s9, exact = FALSE)
+```
+
+**Interpretación:** La edad promedio fue de **34.90 años en mujeres** (n = 524) y **37.05 años en hombres** (n = 476). Se observó una diferencia de aproximadamente **2.15 años**, siendo mayor la edad promedio en los hombres. La prueba t de Welch presentó un valor **p = 0.039**, menor que el nivel de significancia de 0.05. Por lo tanto, **se rechaza la hipótesis nula (H₀)** y se concluye que existe evidencia estadísticamente significativa de diferencias entre las edades promedio de ambos grupos. Asimismo, la prueba no paramétrica de Wilcoxon presentó un valor **p = 0.041**, respaldando la existencia de diferencias entre las distribuciones de edad según género. Sin embargo, la significancia estadística no implica necesariamente que la diferencia sea clínicamente importante.
+
+# 3. Análisis de varianza (ANOVA) de una vía
+
+## 3.1. Planteamiento e hipótesis
+
+**Pregunta de investigación:** ¿La edad media difiere entre personas que viven en **edificio**, **otro tipo de vivienda** o **tinshed**?
+
+-   **H₀:** las edades medias de los tres grupos son iguales.
+-   **H₁:** al menos uno de los grupos tiene una edad media diferente.
+
+Se utiliza `tipo_vivienda` porque posee tres categorías; la variable `distrito` no serviría como factor, porque en esta base todos los registros pertenecen a Dhaka.
+
+## 3.2. Resumen y visualización
+
+```{r}
+data_dengue_s9 |> group_by(Tipo_Vivienda) |> summarise(n = n(), media = mean(Edad),
+de = sd(Edad), minimo = min(Edad), maximo = max(Edad), .groups = "drop")
+```
+
+```{r}
+data_dengue_s9 |> ggplot(aes(x = Tipo_Vivienda, y = Edad, fill = Tipo_Vivienda)) +
+  geom_boxplot() + labs(title = "Edad según tipo de vivienda", x = "Tipo de vivienda",
+  y = "Edad (años)") + theme_minimal() + guides(fill = "none")
+```
+
+## 3.3. Evaluación de supuestos
+
+**Normalidad:** Shapiro-Wilk en cada grupo. **Varianzas:** prueba de Levene, como indica la guía. La independencia de observaciones debe sustentarse en cómo se recogió la información.
+
+```{r}
+for (grupo in levels(data_dengue_s9$Tipo_Vivienda)) {
+  cat("Grupo:", grupo, "\n")
+  print(shapiro.test(data_dengue_s9$Edad[
+    data_dengue_s9$Tipo_Vivienda == grupo]))
+}
+```
+
+```{r}
+car::leveneTest(Edad ~ Tipo_Vivienda, data = data_dengue_s9)
+```
+
+## 3.4. ANOVA y comparaciones múltiples
+
+```{r}
+modelo_anova_dengue <- aov(Edad ~ Tipo_Vivienda, data = data_dengue_s9)
+summary(modelo_anova_dengue)
+```
+
+```{r}
+TukeyHSD(modelo_anova_dengue)
+```
+
+```{r}
+# Contraste adicional no paramétrico, útil porque Shapiro-Wilk rechaza normalidad
+kruskal.test(Edad ~ Tipo_Vivienda, data = data_dengue_s9)
+```
+
+**Interpretación:** las edades promedio fueron **35.75 años** en edificio (n = 354), **36.67 años** en otro tipo de vivienda (n = 329) y **35.35 años** en tinshed (n = 317). El ANOVA obtuvo **p ≈ 0.578**; al ser mayor que 0.05, **no se encontró evidencia estadísticamente significativa de diferencias de edad promedio** entre los tres grupos. El contraste no paramétrico de Kruskal-Wallis fue concordante (**p ≈ 0.574**). Esto no demuestra que las medias sean idénticas.
+
+# 4. Conclusiones generales
+
+1.  **Regresión lineal simple (edad y NS1):** no se encontró evidencia estadísticamente significativa de asociación (p ≈ 0.754). El predictor es binario, por lo que el coeficiente representa una diferencia de medias.
+2.  **Prueba t (edad según género):** se identificó una diferencia estadísticamente significativa de edad promedio entre mujeres y hombres (p ≈ 0.039); los hombres fueron en promedio 2.15 años mayores en esta muestra.
+3.  **ANOVA (edad según tipo de vivienda):** no se identificaron diferencias estadísticamente significativas en la edad promedio entre los tres grupos (p ≈ 0.578).
+
+**Limitaciones:** no se cuenta con información sobre el procedimiento de muestreo o independencia de las observaciones. La edad no sigue una distribución normal exacta en los grupos, aunque los tamaños muestrales son grandes; se incluyeron pruebas no paramétricas de sensibilidad. Ninguna de estas comparaciones debe interpretarse como causalidad ni como predicción diagnóstica del dengue. Los valores reportados se calcularon a partir del CSV aportado por la estudiante.
+
+# SEMANA 10 
+
+## **0. Preparación de los datos**
+
+```{r}
+library(tidyverse)
+library(gtsummary)
+library(broom.helpers)
+
+data_dengue_10 <- data_dengue_6 |>
+  mutate(
+    resultado = relevel(factor(resultado), ref = "Dengue negativo"),
+    genero = relevel(factor(genero), ref = "Femenino"),
+    tipo_zona = relevel(factor(tipo_zona), ref = "Desarrollada"),
+    tipo_vivienda = relevel(factor(tipo_vivienda), ref = "Edificio")
+  )
+```
+
+## **1. Regresión logística binaria**
+
+**Objetivo:** Determinar la asociación de la edad, género, tipo de zona y tipo de vivienda con el resultado positivo de dengue.
+
+### **1.1. Regresión con predictor categórico**
+
+```{r}
+regre_log <- glm(resultado ~ genero,
+                 family = binomial,
+                 data = data_dengue_10)
+
+summary(regre_log)
+```
+
+Obtener OR:
+
+```{r}
+exp(coef(regre_log)[-1])
+```
+
+**Intervalo de confianza del 95 %:**
+
+```{r}
+exp(confint(regre_log))[-1, , drop = FALSE]
+```
+
+### **1.2. Regresión con predictor numérico**
+
+```{r}
+regre_log_1 <- glm(resultado ~ edad,
+                   family = binomial,
+                   data = data_dengue_10)
+
+summary(regre_log_1)$coef
+```
+
+**Obtener OR:**
+
+```{r}
+exp(coef(regre_log_1)[-1])
+```
+
+**Intervalo de confianza:**
+
+```{r}
+exp(confint(regre_log_1)[-1, ])
+```
+
+### **1.3. Tabla de regresión logística** 
+
+```{r}
+theme_gtsummary_language(language = "es")
+
+tabla_reg_logi <- data_dengue_10 |>
+  tbl_uvregression(
+    include = c(edad, genero, tipo_zona, tipo_vivienda),
+    y = resultado,
+    method = glm,
+    method.args = list(family = binomial()),
+    exponentiate = TRUE,
+    conf.int = TRUE,
+    hide_n = TRUE,
+    add_estimate_to_reference_rows = FALSE,
+    pvalue_fun = ~ style_pvalue(.x, digits = 3),
+    estimate_fun = ~ style_number(.x, digits = 2),
+    label = list(
+      edad ~ "Edad (años)",
+      genero ~ "Género",
+      tipo_zona ~ "Tipo de zona",
+      tipo_vivienda ~ "Tipo de vivienda"
+    )
+  ) |>
+  bold_labels() |>
+  bold_p(t = 0.05) |>
+  modify_header(
+    estimate = "**OR no ajustado**",
+    p.value = "**Valor P**"
+  )
+
+tabla_reg_logi
+```
+
+**Mostrar tabla:**
+
+```{r}
+tabla_reg_logi
+```
+
+## **2. Regresión de Poisson**
+
+### **2.1. Preparación de los conteos**
+
+```{r}
+data_poisson <- data_dengue_10 |>
+  group_by(genero, tipo_zona, tipo_vivienda) |>
+  summarise(
+    positivos = sum(resultado == "Dengue positivo"),
+    total = n(),
+    .groups = "drop"
+  )
+
+data_poisson
+```
+
+### **2.2. Regresión de Poisson según género**
+
+```{r}
+reg_poisson1 <- glm(positivos ~ genero + offset(log(total)),
+                    data = data_poisson, family = poisson)
+
+summary(reg_poisson1)
+```
+
+### **2.3. Regresión de Poisson según tipo de zona**
+
+```{r}
+reg_poisson2 <- glm(positivos ~ tipo_zona + offset(log(total)),
+                    data = data_poisson, family = poisson)
+
+summary(reg_poisson2)
+```
+
+### **2.4. Regresión de Poisson según tipo de vivienda**
+
+```{r}
+reg_poisson3 <- glm(positivos ~ tipo_vivienda + offset(log(total)),
+                    data = data_poisson, family = poisson)
+
+summary(reg_poisson3)
+```
+
+### **2.5. Obtener las razones de conteos relativos**
+
+```{r}
+exp(coef(reg_poisson1))
+exp(coef(reg_poisson2))
+exp(coef(reg_poisson3))
+```
+
+### **2.6. Tabla de resultados**
+
+```{r}
+tabla_reg_poisson <- data_poisson |>
+  tbl_uvregression(
+    include = c(genero, tipo_zona, tipo_vivienda),
+    y = positivos,
+    method = glm,
+    method.args = list(
+      family = poisson(),
+      offset = log(total)
+    ),
+    exponentiate = TRUE,
+    conf.int = TRUE,
+    hide_n = TRUE,
+    add_estimate_to_reference_rows = FALSE,
+    pvalue_fun = ~ style_pvalue(.x, digits = 3),
+    estimate_fun = ~ style_number(.x, digits = 2),
+    label = list(
+      genero ~ "Género",
+      tipo_zona ~ "Tipo de zona",
+      tipo_vivienda ~ "Tipo de vivienda"
+    )
+  ) |>
+  bold_labels() |>
+  bold_p(t = 0.05)
+```
+
+### **Mostrar la tabla**
+
+```{r}
+tabla_reg_poisson
+```
